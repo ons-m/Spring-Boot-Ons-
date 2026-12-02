@@ -8,6 +8,8 @@ import tn.esprit.autoloc.domain.Employe;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.exception.MultipleResultsException;
+import tn.esprit.autoloc.web.dto.AgenceVehiculesCountDto;
 
 import java.util.List;
 
@@ -93,5 +95,27 @@ public class BasicAgenceServiceImpl implements IAgenceService {
     @Override
     public boolean hasVehicules(Long id) {
         return !findById(id).getVehicules().isEmpty();
+    }
+
+    @Override
+    public Agence findByNomExact(String nom) {
+        List<Agence> agences = agenceRepository.findByNom(nom);
+        if (agences.isEmpty()) {
+            throw new ResourceNotFoundException("Agence", "nom", nom);
+        }
+        if (agences.size() > 1) {
+            throw new MultipleResultsException("agence", "nom", nom);
+        }
+        return agences.get(0);
+    }
+
+    @Override
+    public List<Agence> findByAdresseContaining(String adresse) {
+        return agenceRepository.findByAdresseContainingIgnoreCase(adresse);
+    }
+
+    @Override
+    public List<AgenceVehiculesCountDto> findAgencesWithVehicleCount() {
+        return agenceRepository.countVehiculesByAgence();
     }
 }

@@ -3,6 +3,7 @@ package tn.esprit.autoloc.service;
 import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.repository.IContratRepository;
+import java.util.List;
 
 @Service
 public class ContratServiceImpl extends GenericServiceImpl<Contrat, Long> implements IContratService {
@@ -60,5 +61,10 @@ public class ContratServiceImpl extends GenericServiceImpl<Contrat, Long> implem
             contratRepository.flush();
         }
         contratRepository.delete(contrat);
+    }
+
+    @Override
+    public List<Contrat> findSignedInCurrentYear() {
+        return contratRepository.findSignedInCurrentYear();
     }
 }

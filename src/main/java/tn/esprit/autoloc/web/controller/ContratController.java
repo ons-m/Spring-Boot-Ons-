@@ -44,6 +44,12 @@ public class ContratController {
         return contratMapper.toDtoList(contratService.findAll());
     }
 
+    @Operation(summary = "Lister les contrats signes pendant l'annee courante")
+    @GetMapping("/annee-courante")
+    public List<ContratDto> findSignedInCurrentYear() {
+        return contratMapper.toDtoList(contratService.findSignedInCurrentYear());
+    }
+
     @Operation(summary = "Consulter : Contrat")
     @ApiResponse(responseCode = "200", description = "Ressource trouvee")
             @ApiResponse(responseCode = "404", description = "Ressource introuvable",

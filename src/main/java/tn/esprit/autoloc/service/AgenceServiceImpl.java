@@ -13,6 +13,9 @@ import java.util.ArrayList;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.io.RapportFactory;
+import tn.esprit.autoloc.exception.MultipleResultsException;
+import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.dto.AgenceVehiculesCountDto;
 
 @Service
 @Primary
@@ -23,11 +26,13 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
     private final RapportFactory rapportFactory;
     private final IEmployeService employeService;
     private final IAgenceService agenceServiceProxy;
+    private final IAgenceRepository agenceRepository;
 
     public AgenceServiceImpl(IAgenceRepository repository, IVehiculeService vehiculeService,
             RapportFactory rapportFactory, IEmployeService employeService,
             @Lazy IAgenceService agenceServiceProxy) {
         super(repository);
+        this.agenceRepository = repository;
         this.vehiculeService = vehiculeService;
         this.rapportFactory = rapportFactory;
         this.employeService = employeService;
@@ -111,5 +116,27 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
     @Override
     public boolean hasVehicules(Long id) {
         return !findById(id).getVehicules().isEmpty();
+    }
+
+    @Override
+    public Agence findByNomExact(String nom) {
+        List<Agence> agences = agenceRepository.findByNom(nom);
+        if (agences.isEmpty()) {
+            throw new ResourceNotFoundException("Agence", "nom", nom);
+        }
+        if (agences.size() > 1) {
+            throw new MultipleResultsException("agence", "nom", nom);
+        }
+        return agences.get(0);
+    }
+
+    @Override
+    public List<Agence> findByAdresseContaining(String adresse) {
+        return agenceRepository.findByAdresseContainingIgnoreCase(adresse);
+    }
+
+    @Override
+    public List<AgenceVehiculesCountDto> findAgencesWithVehicleCount() {
+        return agenceRepository.countVehiculesByAgence();
     }
 }

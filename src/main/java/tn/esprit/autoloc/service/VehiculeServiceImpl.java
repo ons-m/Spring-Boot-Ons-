@@ -14,6 +14,10 @@ import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
+import java.math.BigDecimal;
 
 @Service
 public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long> implements IVehiculeService {
@@ -112,5 +116,51 @@ public class VehiculeServiceImpl extends GenericServiceImpl<Vehicule, Long> impl
         vehicule.getMaintenances().forEach(maintenance -> maintenance.setVehicule(null));
         vehiculeRepository.flush();
         vehiculeRepository.delete(vehicule);
+    }
+
+    @Override
+    public List<Vehicule> findByTarifJournalierGreaterThanEqual(BigDecimal tarifJournalier) {
+        return vehiculeRepository.findByTarifJournalierGreaterThanEqualOrderByTarifJournalierDesc(tarifJournalier);
+    }
+
+    @Override
+    public Vehicule findByImmatriculation(String immatriculation) {
+        List<Vehicule> vehicules = vehiculeRepository.findByImmatriculationWithJpql(immatriculation);
+        if (vehicules.isEmpty()) {
+            throw new ResourceNotFoundException("Vehicule", "immatriculation", immatriculation);
+        }
+        return vehicules.get(0);
+    }
+
+    @Override
+    public List<Vehicule> findByAgenceEffectifGreaterThanEqual(int effectif) {
+        return vehiculeRepository.findByAgenceEffectifGreaterThanEqual(effectif);
+    }
+
+    @Override
+    public List<String> listMarques() {
+        return vehiculeRepository.findDistinctMarques();
+    }
+
+    @Override
+    public List<Vehicule> findAboveAverageTarifJournalier() {
+        return vehiculeRepository.findAboveAverageTarifJournalier();
+    }
+
+    @Override
+    public Vehicule ajouterVehiculeParDefaut(Long idAgence) {
+        Vehicule vehicule = new Vehicule();
+        String date = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        vehicule.setImmatriculation("AUTO-" + date + "-" + UUID.randomUUID().toString().substring(0, 4));
+        vehicule.setMarque("A definir");
+        vehicule.setModele("A definir");
+        vehicule.setCategorie(tn.esprit.autoloc.domain.CategorieVehicule.CITADINE);
+        vehicule.setTarifJournalier(BigDecimal.ONE);
+        vehicule.setStatut(tn.esprit.autoloc.domain.StatutVehicule.DISPONIBLE);
+        if (idAgence != null) {
+            vehicule.setAgence(agenceRepository.findById(idAgence)
+                    .orElseThrow(() -> new ResourceNotFoundException("Agence", String.valueOf(idAgence))));
+        }
+        return create(vehicule);
     }
 }

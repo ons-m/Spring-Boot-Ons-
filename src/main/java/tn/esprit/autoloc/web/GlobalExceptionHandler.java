@@ -14,6 +14,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.exception.MultipleResultsException;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -26,6 +27,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Object> handleResourceNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), HttpHeaders.EMPTY);
+    }
+
+    @ExceptionHandler(MultipleResultsException.class)
+    public ResponseEntity<Object> handleMultipleResults(MultipleResultsException ex, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI(), HttpHeaders.EMPTY);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

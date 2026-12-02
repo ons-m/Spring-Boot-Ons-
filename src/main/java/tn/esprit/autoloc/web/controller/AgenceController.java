@@ -30,6 +30,7 @@ import tn.esprit.autoloc.web.dto.AgenceMapper;
 import tn.esprit.autoloc.web.dto.EmployeMapper;
 
 import java.util.List;
+import tn.esprit.autoloc.web.dto.AgenceVehiculesCountDto;
 
 @RestController
 // Le contexte /api est configure dans application.properties : URL finale /api/agences.
@@ -56,6 +57,24 @@ public class AgenceController {
     @GetMapping
     public List<AgenceDto> findAll() {
         return agenceMapper.toDtoList(agenceService.findAll());
+    }
+
+    @Operation(summary = "Rechercher une agence par nom exact")
+    @GetMapping("/recherche/nom/{nom}")
+    public AgenceDto findByNomExact(@PathVariable String nom) {
+        return agenceMapper.toDto(agenceService.findByNomExact(nom));
+    }
+
+    @Operation(summary = "Rechercher des agences par adresse")
+    @GetMapping("/recherche/adresse")
+    public List<AgenceDto> findByAdresseContaining(@RequestParam String valeur) {
+        return agenceMapper.toDtoList(agenceService.findByAdresseContaining(valeur));
+    }
+
+    @Operation(summary = "Lister les agences avec le nombre de vehicules")
+    @GetMapping("/vehicules/count")
+    public List<AgenceVehiculesCountDto> findAgencesWithVehicleCount() {
+        return agenceService.findAgencesWithVehicleCount();
     }
 
     @Operation(summary = "Simuler le total des tarifs d'une agence")
