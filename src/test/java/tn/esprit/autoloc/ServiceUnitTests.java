@@ -20,8 +20,6 @@ import tn.esprit.autoloc.domain.Reservation;
 import tn.esprit.autoloc.domain.RoleEmploye;
 import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
-import tn.esprit.autoloc.io.IRapportAgence;
-import tn.esprit.autoloc.io.RapportFactory;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.repository.IClientRepository;
 import tn.esprit.autoloc.repository.IContratRepository;
@@ -74,8 +72,6 @@ class ServiceUnitTests {
     @Mock private IVehiculeService vehiculeService;
     @Mock private IEmployeService employeService;
     @Mock private IAgenceService agenceServiceProxy;
-    @Mock private RapportFactory rapportFactory;
-    @Mock private IRapportAgence rapport;
     @Mock private ITarifStrategy standardStrategy;
     @Mock private ITarifStrategy weekendStrategy;
     @Mock private ITarifStrategy longueDureeStrategy;
@@ -94,7 +90,7 @@ class ServiceUnitTests {
     @BeforeEach
     void initialiserServices() {
         agenceService = new AgenceServiceImpl(agenceRepository, vehiculeService,
-                rapportFactory, employeService, agenceServiceProxy);
+                employeService, agenceServiceProxy);
         basicAgenceService = new BasicAgenceServiceImpl(agenceRepository, employeService);
         clientService = new ClientServiceImpl(clientRepository);
         contratService = new ContratServiceImpl(contratRepository);
@@ -131,10 +127,7 @@ class ServiceUnitTests {
         Vehicule vehicule = vehicule(1L);
         agence.getVehicules().add(vehicule);
         when(vehiculeService.calculTarif(vehicule, 3, VehiculeOffre.STANDARD)).thenReturn(300.0);
-        when(rapportFactory.creer()).thenReturn(rapport);
-        when(rapport.ecrire(agence, 300.0)).thenReturn("Total : 300.0");
-
-        assertEquals("Total : 300.0", agenceService.simuler(agence, 3, VehiculeOffre.STANDARD));
+        assertEquals("", agenceService.simuler(agence, 3, VehiculeOffre.STANDARD));
         verify(vehiculeService).calculTarif(vehicule, 3, VehiculeOffre.STANDARD);
     }
 

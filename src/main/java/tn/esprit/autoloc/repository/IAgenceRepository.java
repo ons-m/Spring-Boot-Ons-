@@ -11,6 +11,10 @@ import java.util.List;
 // Le nom commence par I uniquement parce que l'atelier impose cette convention.
 public interface IAgenceRepository extends JpaRepository<Agence, Long> {
 
+    @Query("SELECT new tn.esprit.autoloc.repository.AgenceEffectifDto(a.nom, a.effectif, COUNT(e)) "
+            + "FROM Agence a LEFT JOIN a.employes e GROUP BY a.idAgence, a.nom, a.effectif ORDER BY a.nom ASC")
+    List<AgenceEffectifDto> findAllWithEmployeeCount();
+
     List<Agence> findByNom(String nom);
 
     List<Agence> findByAdresseContainingIgnoreCase(String adresse);

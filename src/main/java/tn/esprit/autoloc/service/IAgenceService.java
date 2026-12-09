@@ -1,19 +1,12 @@
 package tn.esprit.autoloc.service;
 
-import tn.esprit.autoloc.domain.Agence;
-import tn.esprit.autoloc.domain.Employe;
-import tn.esprit.autoloc.web.dto.AgenceVehiculesCountDto;
+import tn.esprit.autoloc.repository.AgenceEffectifDto;
 import java.util.List;
 
-public interface IAgenceService extends IGenericService<Agence, Long> {
+public interface IAgenceService extends IBasicAgenceService {
 
-    boolean hasVehicules(Long id);
+    List<AgenceEffectifDto> getAllWithEmployeeCount();
 
-    Agence findByNomExact(String nom);
-
-    List<Agence> findByAdresseContaining(String adresse);
-
-    List<AgenceVehiculesCountDto> findAgencesWithVehicleCount();
-
-    Agence updateAvecEmployes(Long id, Agence agence, List<Employe> nouveauxEmployes);
+    @SuppressWarnings("unused") // Appel?e p?riodiquement par Spring Scheduler via l'impl?mentation.
+    void checkEffectif();
 }

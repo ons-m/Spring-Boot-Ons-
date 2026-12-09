@@ -15,7 +15,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class BasicAgenceServiceImpl implements IAgenceService {
+public class BasicAgenceServiceImpl implements IBasicAgenceService {
 
     private final IAgenceRepository agenceRepository;
     private final IEmployeService employeService;

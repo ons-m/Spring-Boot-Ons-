@@ -3,6 +3,7 @@ package tn.esprit.autoloc.service;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.calcul.VehiculeOffre;
@@ -12,7 +13,11 @@ import java.util.List;
 import java.util.ArrayList;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.repository.IAgenceRepository;
-import tn.esprit.autoloc.io.RapportFactory;
+import tn.esprit.autoloc.repository.AgenceEffectifDto;
+import tn.esprit.autoloc.io.AgenceReporterFactory;
+import tn.esprit.autoloc.io.IAgenceReporter;
+import tn.esprit.autoloc.io.ReportBehavior;
+import tn.esprit.autoloc.io.ReportType;
 import tn.esprit.autoloc.exception.MultipleResultsException;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.web.dto.AgenceVehiculesCountDto;
@@ -23,23 +28,22 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         implements IAgenceService, ISimulationAgenceService {
 
     private final IVehiculeService vehiculeService;
-    private final RapportFactory rapportFactory;
     private final IEmployeService employeService;
     private final IAgenceService agenceServiceProxy;
     private final IAgenceRepository agenceRepository;
 
     public AgenceServiceImpl(IAgenceRepository repository, IVehiculeService vehiculeService,
-            RapportFactory rapportFactory, IEmployeService employeService,
+            IEmployeService employeService,
             @Lazy IAgenceService agenceServiceProxy) {
         super(repository);
         this.agenceRepository = repository;
         this.vehiculeService = vehiculeService;
-        this.rapportFactory = rapportFactory;
         this.employeService = employeService;
         this.agenceServiceProxy = agenceServiceProxy;
     }
 
     @Override
+    @ReportBehavior(type = ReportType.LOGGER)
     public String simuler(Agence agence, int nbJours, VehiculeOffre offre) {
         double total = 0;
 
@@ -48,7 +52,11 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
         }
 
         // La Factory choisit l'affichage ; le calcul ne depend pas du mode de rapport.
-        return rapportFactory.creer().ecrire(agence, total);
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+        reporter.putHeader("Rapport agence : " + agence.getNom());
+        reporter.putTarif("Tarif total : " + total);
+        reporter.putEffectif("Effectif : " + agence.getEffectif());
+        return reporter.getString();
     }
 
     @Override
@@ -138,5 +146,25 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
     @Override
     public List<AgenceVehiculesCountDto> findAgencesWithVehicleCount() {
         return agenceRepository.countVehiculesByAgence();
+    }
+
+    @Override
+    public List<AgenceEffectifDto> getAllWithEmployeeCount() {
+        return agenceRepository.findAllWithEmployeeCount();
+    }
+
+    @Override
+    @Scheduled(fixedRate = 15_000)
+    @ReportBehavior(type = ReportType.LOGGER)
+    public void checkEffectif() {
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+        reporter.putHeader("V?rification de l'effectif en cours...");
+        for (AgenceEffectifDto agence : getAllWithEmployeeCount()) {
+            if (agence.effectif() != agence.nbEmployes()) {
+                reporter.putEffectif("Incoh?rence pour l'agence " + agence.nomAgence()
+                        + " : effectif d?clar?=" + agence.effectif()
+                        + ", nombre d'employ?s=" + agence.nbEmployes());
+            }
+        }
     }
 }
